@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -40,6 +41,7 @@ import { WorkflowDecisionDto, WorkflowTaskDto } from '../../models/workflow.mode
 })
 export class MisAprobacionesPage implements OnInit {
   private readonly workflowsService = inject(WorkflowsService);
+  private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(Toast);
   private readonly loader = inject(Loader);
 
@@ -47,6 +49,7 @@ export class MisAprobacionesPage implements OnInit {
   readonly decisions = signal<WorkflowDecisionDto[]>([]);
   readonly loading = signal(false);
   readonly submitting = signal(false);
+  readonly focusedTaskId = signal<string | null>(null);
 
   actionDialogVisible = false;
   selectedTask: WorkflowTaskDto | null = null;
@@ -54,14 +57,33 @@ export class MisAprobacionesPage implements OnInit {
   actionComment = '';
 
   ngOnInit(): void {
+    const requestedTaskId = this.route.snapshot.queryParamMap.get('taskId');
+    if (requestedTaskId && requestedTaskId.trim()) {
+      this.focusedTaskId.set(requestedTaskId.trim());
+    }
     this.loadAll();
   }
 
   loadAll(): void {
     this.loading.set(true);
-    this.workflowsService.getMyTasks().subscribe({
+    const appFilter = this.route.snapshot.queryParamMap.get('app') || undefined;
+    this.workflowsService.getMyTasks(appFilter).subscribe({
       next: (data) => {
-        this.tasks.set(data || []);
+        const list = data || [];
+        const targetId = this.focusedTaskId();
+        if (targetId) {
+          const matched = list.find(t => t.taskId === targetId);
+          if (matched) {
+            const ordered = [matched, ...list.filter(t => t.taskId !== targetId)];
+            this.tasks.set(ordered);
+            this.selectedTask = matched;
+          } else {
+            this.tasks.set(list);
+            this.toast.error('La tarea solicitada no está disponible, ya fue atendida o no tienes autorización.');
+          }
+        } else {
+          this.tasks.set(list);
+        }
         this.loading.set(false);
       },
       error: (err) => {
