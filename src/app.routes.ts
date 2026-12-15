@@ -55,6 +55,11 @@ export const appRoutes: Routes = [
                 canActivate: [permissionGuard('PORTAL_CONTENT_READ')]
             },
             {
+                path: 'workflows',
+                loadChildren: () =>
+                    import('./app/features/workflows/workflows.routes')
+            },
+            {
                 path: 'business-units',
                 loadChildren: () =>
                     import('./app/features/business-units/business-units.routes'),

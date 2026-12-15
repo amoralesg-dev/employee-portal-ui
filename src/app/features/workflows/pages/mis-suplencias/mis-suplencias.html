@@ -1,0 +1,128 @@
+<app-page-header
+  title="Mis delegaciones"
+  subtitle="Programación y administración de suplencias de aprobación"
+  icon="pi pi-users">
+</app-page-header>
+
+<app-page-toolbar>
+  <div></div>
+  <div class="flex gap-2">
+    <p-button label="Actualizar" icon="pi pi-refresh" severity="secondary" [loading]="loading()" (onClick)="loadSubstitutions()" />
+    <p-button label="Nueva delegación" icon="pi pi-plus" (onClick)="openCreate()" />
+  </div>
+</app-page-toolbar>
+
+<app-page-content>
+  <p-table [value]="substitutions()" [loading]="loading()" [paginator]="true" [rows]="10" responsiveLayout="scroll">
+    <ng-template #header>
+      <tr>
+        <th>Aplicación</th>
+        <th>Sustituto</th>
+        <th>Vigencia</th>
+        <th>Motivo</th>
+        <th>Incluye pendientes</th>
+        <th>Estado</th>
+        <th>Acciones</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-item>
+      <tr>
+        <td class="font-semibold">{{ item.applicationCode || '—' }}</td>
+        <td class="font-semibold">{{ item.substituteUsername }}</td>
+        <td>{{ item.startsAt | date:'short' }} — {{ item.endsAt | date:'short' }}</td>
+        <td>{{ item.reason }}</td>
+        <td>{{ item.includePendingTasks ? 'Sí' : 'No' }}</td>
+        <td><p-tag [value]="item.status" [severity]="getStatusSeverity(item.status)" /></td>
+        <td>
+          @if (item.status === 'ACTIVE' || item.status === 'SCHEDULED') {
+            <p-button icon="pi pi-ban" size="small" severity="danger" [text]="true" pTooltip="Cancelar delegación" (onClick)="openCancel(item)" />
+          }
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="6" class="text-center p-4 wf-muted">No tienes delegaciones registradas.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <p-dialog
+    [(visible)]="createDialogVisible"
+    [modal]="true"
+    header="Nueva delegación"
+    [style]="{ width: '520px', maxWidth: '95vw' }">
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-1">
+        <label class="font-semibold text-sm">Aplicación(es) autorizadas *</label>
+        <p-multiselect
+          [(ngModel)]="form.applicationCodes"
+          [options]="applications()"
+          optionLabel="name"
+          optionValue="code"
+          [filter]="true"
+          filterBy="name,code"
+          [loading]="loadingCatalogs()"
+          placeholder="Selecciona una o más aplicaciones"
+          emptyMessage="No hay aplicaciones activas en IAM"
+          appendTo="body"
+          styleClass="w-full" />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="font-semibold text-sm">Usuario sustituto *</label>
+        <p-select
+          [(ngModel)]="form.substituteUsername"
+          [options]="users()"
+          optionLabel="fullName"
+          optionValue="username"
+          [filter]="true"
+          filterBy="fullName,username,email"
+          [loading]="loadingCatalogs()"
+          placeholder="Busca y selecciona un usuario activo de IAM"
+          emptyMessage="No se encontraron usuarios activos"
+          appendTo="body"
+          styleClass="w-full" />
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="flex flex-col gap-1">
+          <label class="font-semibold text-sm">Inicio *</label>
+          <input pInputText type="datetime-local" [(ngModel)]="form.startsAt" />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="font-semibold text-sm">Fin *</label>
+          <input pInputText type="datetime-local" [(ngModel)]="form.endsAt" />
+        </div>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="font-semibold text-sm">Motivo *</label>
+        <textarea pTextarea [(ngModel)]="form.reason" rows="3" maxlength="500"></textarea>
+      </div>
+      <div class="flex items-center gap-2">
+        <p-checkbox [(ngModel)]="form.includePendingTasks" [binary]="true" inputId="includePendingTasks" />
+        <label for="includePendingTasks" class="text-sm">Incluir tareas pendientes actuales</label>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <p-button label="Cancelar" severity="secondary" [disabled]="saving()" (onClick)="createDialogVisible = false" />
+        <p-button label="Guardar" icon="pi pi-check" [loading]="saving()" [disabled]="saving()" (onClick)="submitCreate()" />
+      </div>
+    </div>
+  </p-dialog>
+
+  <p-dialog
+    [(visible)]="cancelDialogVisible"
+    [modal]="true"
+    header="Cancelar delegación"
+    [style]="{ width: '440px', maxWidth: '95vw' }">
+    <div class="flex flex-col gap-3">
+      <p class="m-0">Sustituto: <strong>{{ selectedForCancel?.substituteUsername }}</strong></p>
+      <div class="flex flex-col gap-1">
+        <label class="font-semibold text-sm">Motivo de cancelación *</label>
+        <textarea pTextarea [(ngModel)]="cancelReason" rows="3" maxlength="500"></textarea>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <p-button label="Cerrar" severity="secondary" [disabled]="saving()" (onClick)="cancelDialogVisible = false" />
+        <p-button label="Confirmar cancelación" severity="danger" [loading]="saving()" [disabled]="saving()" (onClick)="confirmCancel()" />
+      </div>
+    </div>
+  </p-dialog>
+</app-page-content>
