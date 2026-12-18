@@ -65,13 +65,15 @@ export class ChangePasswordRequired {
 
     this.http.post(url, payload).subscribe({
       next: () => {
-        this.loading.set(false);
-        // Despues de cambiar exitosamente, debemos hacer un refresh del contexto
-        this.auth.restoreSession().subscribe({
+        // Después de cambiar exitosamente, refrescamos el contexto desde /auth/me
+        // (restoreSession() retorna of(null) si sessionRestored() ya es true)
+        this.auth.loadContext().subscribe({
           next: () => {
+            this.loading.set(false);
             this.router.navigate(['/']);
           },
           error: () => {
+            this.loading.set(false);
             this.logout();
           }
         });
